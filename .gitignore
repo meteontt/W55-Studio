@@ -1,0 +1,48 @@
+# Local installation and model files
+.venv/
+venv/
+ai_model/
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.safetensors
+*.bin
+*.pt
+*.pth
+# Local configuration and diagnostics
+ai_status.json
+AI_Setup.log
+*.log
+preferences.json
+w55_calibration.json
+.env
+.env.*
+# Local photos and archives (do not accidentally publish personal images)
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
+*.heif
+*.avif
+*.jxl
+*.tif
+*.tiff
+*.dng
+*.raw
+*.arw
+*.cr2
+*.cr3
+*.nef
+*.zip
+*.7z
+# OS/editor files
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Explicitly allow the README showcase
+!/assets/showcase.jpg
