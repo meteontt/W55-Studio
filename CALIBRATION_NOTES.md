@@ -1,3 +1,5 @@
+These notes document selected calibration refinements and tests performed on an existing, previously calibrated version of W55 Studio. They do not cover the full development history. Reported improvements are relative to the respective previous builds.
+
 # W55 Studio 1.0 — calibration methods and development results
 
 The sections below preserve historical experiments and measurements, including methods that were later superseded. The labels r3–r19 identify internal experiment stages, not public releases. The active 1.0 implementation uses adaptive Lanczos-3, input-only cropping, synchronized comparison, and the final high-ISO NR refinement. These results are limited exploratory comparisons, not proof of exact camera emulation. See the README for current behavior.
