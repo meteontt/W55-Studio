@@ -1,4 +1,4 @@
-W55 Studio 1.0
+W55 Studio 1.1
 
 Independent photo processor approximating the CCD rendering and JPEG processing of the Sony Cyber-shot DSC-W55 and DSC-W35. The W55 is the primary reference; W35 validation is supplementary. This is not a reconstruction of Sony firmware or an official Sony product.
 
@@ -25,7 +25,7 @@ Updating an existing installation
 Copy new program files into the existing folder (accept file replacements). Keep .venv, ai_model, preferences.json and any w55_calibration.json. Alternatively, use a clean folder and move those existing dependency/model folders into it. Launch using Start_W55_Studio.bat.
 
 Output and preview
-- Default export filename: photo_W55 Studio 1.0.jpg. Batch duplicates receive a numbered suffix starting at (1).
+- Default export filename: photo_W55 Studio 1.1.jpg. Batch duplicates receive a numbered suffix starting at (1).
 - Output size selects a camera preset. Output framing offers Crop, Stretch, or Preserve aspect ratio. Adjust crop is available for Crop mode. The original comparison image uses the matching input crop in Crop mode; Stretch and Preserve use the full original.
 - Preserve aspect ratio retains the whole image within the selected camera preset's pixel budget. Allow upscaling is off by default; enabling it permits output above the source dimensions at the selected preset. The 7M native budget is 3072 x 2304 pixels (7,077,888). In Crop mode the original input pixels are cropped first, then filtering and noise are applied on the proportional sensor grid before final resizing.
 - Match original preview size (on by default) in the preview toolbar matches the display footprints while preserving aspect ratios. Turn it off for a common pixel scale; 100% then shows native pixel scale. Zoom and comparison controls do not change output pixels.
@@ -33,6 +33,11 @@ Output and preview
 - P.Quality, Output size, Output framing and AI scene detection are saved in preferences.json beside w55_studio.py. Allow upscaling is session-only and starts off each launch. These remain editable during Auto. Changing output preferences refreshes the preview; changing AI triggers fresh analysis. Other photographic controls remain locked until the matching Auto preview is displayed. All subsequent batch images receive fresh analysis; the first uses its displayed settings and output preferences are retained for the batch.
 - You can open or drop replacement photos even while analysis or preview rendering is in progress. The previous job stops at a safe processing checkpoint; its results are discarded. Drag-and-drop uses the small optional tkinterdnd2 package installed by the launcher. If installation fails, Open photo(s) still works.
 - Mouse wheel scrolls the sidebar only when needed and zooms the image previews, without changing adjustment values. Click to switch toggles comparison images; dragging pans. Side-by-side double-click resets zoom.
+
+Input color and precision
+- Normalize supported SDR colors to sRGB before analysis and simulation. Ordinary 8-bit images retain the original Perceptual ICC conversion. Supported higher-depth inputs retain native sample precision in float32; JPEG/PNG output remains 8-bit.
+- Optional high-depth decoding and ICC components are installed by the launcher. Invalid ICC profiles and known unsupported HDR transfers produce an error. Real RAW/HEIF and native Windows operation need testing. See CHANGELOG.md in the GitHub repository for technical details.
+- Original color LUTs, camera effects, noise calibration and simulation order are unchanged. See CHANGELOG.md in the GitHub repository for the 1.1 changes.
 
 Photographic processing
 - Automatic input de-sharpening checks edge halos and excess fine-scale detail; the estimate can still miss or overestimate sharpening. Skin tone protection uses a color mask, not face detection. Input de-sharpening operates at original resolution; the selected input (cropped if applicable) is then resampled to the proportional sensor grid. HDR rollback, exposure, optics, dynamic range, highlight spill, noise, NR, compact texture, color, skin, contrast and legacy sharpening precede final resizing and JPEG encoding.
@@ -42,7 +47,7 @@ Photographic processing
 
 JPEG output
 - Fine selects adaptively among ten measured Sony DSC-W55 Fine quantization table pairs, derived from 30 horizontal 4:2:2 photos (the 31st portrait has a transposed measured table). Standard selects stronger estimated tables; the fixed bundled-standard CLI option uses a measured Standard table. Selection uses samples of output pixels and soft compression targets; output file sizes vary. Sony's original table-selection algorithm remains unknown.
-- Baseline 8-bit JPEG, 4:2:2 sampling, sRGB ICC profile, Huffman coding, basic Exif 2.21 tags and Software identification: W55 Studio 1.0. This is not a complete native Sony Exif/DCF reconstruction; exact original chroma siting is not verified.
+- Baseline 8-bit JPEG, 4:2:2 sampling, sRGB ICC profile, Huffman coding, basic Exif 2.21 tags and Software identification: W55 Studio 1.1. This is not a complete native Sony Exif/DCF reconstruction; exact original chroma siting is not verified.
 - CLI: --p-quality Fine or Standard selects the adaptive presets. --jpeg-reference bundled and bundled-standard select the fixed tables. Run python w55_studio.py --help for options.
 
 CPU installation
@@ -53,9 +58,9 @@ CPU installation
 
 Cropping and resampling
 - Choose Output framing > Crop, then Adjust crop. Scroll the mouse wheel to zoom (1–16× relative to the largest crop), drag to reposition, and choose Use crop. Reset crop restores centered maximum framing; Cancel leaves the existing crop unchanged. The crop is always derived from the untouched original pixels at the selected output aspect ratio, with automatic portrait orientation. Changing output resolution within the same aspect ratio preserves framing; changing aspect ratio recalculates the crop around the requested center and zoom. Each new import resets framing position/zoom; batch crop uses the same relative center/zoom after confirmation. The crop editor always has access to the full original. CLI supports --crop-view X Y ZOOM (normalized center, 1–16 zoom); legacy --crop-position remains supported.
-- Photographic resizing uses Lanczos-3, with adaptive Gaussian prefiltering on reducing axes only. Unchanged dimensions are not resampled. This balances detail retention and alias suppression, with some possible ringing. Internal analysis and optical-map resizes retain their purpose-specific filters.
+- Sensor and export resizing use the original Lanczos-3 with adaptive Gaussian prefiltering on reducing axes only. Display previews use pure Lanczos-3 without the additional Gaussian pass. Unchanged dimensions are not resampled. This balances detail retention and alias suppression, with some possible ringing. Internal analysis and optical-map resizes retain their purpose-specific filters.
 - Normal click-to-switch comparisons display the exact unprocessed input crop in Crop mode, matching the converted view’s screen footprint and normalized zoom/pan coordinates. Stretch comparison keeps each image’s aspect ratio and shared focal-point behavior. Matched-size side-by-side previews also share normalized geometry.
-- The bundled ISO 800 and 1000 NR calibration uses a narrower second Gaussian smoothing band to better match surviving grain in real reference photos. See CALIBRATION_NOTES.md for measurements and limitations.
+- The bundled ISO 800 and 1000 NR calibration uses a narrower second Gaussian smoothing band to better match surviving grain in real reference photos. See CALIBRATION_NOTES.md in the GitHub repository for measurements and limitations.
 
 LICENSE
 -------

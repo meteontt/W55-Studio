@@ -21,13 +21,15 @@ The following upstream components are installed separately by the launcher or it
 | Safetensors | https://github.com/huggingface/safetensors |
 | Optional pillow-heif | https://pypi.org/project/pillow-heif/ |
 | Optional pillow-jxl-plugin | https://pypi.org/project/pillow-jxl-plugin/ |
-| Optional rawpy | https://github.com/letmaik/rawpy |
+| Optional rawpy / LibRaw | https://github.com/letmaik/rawpy ; https://www.libraw.org/ |
+| Optional tifffile | https://github.com/cgohlke/tifffile |
+| Optional imagecodecs / LittleCMS | https://github.com/cgohlke/imagecodecs ; https://www.littlecms.com/ |
 
 CLIP source code is published by OpenAI under the MIT license. Consult the model card and applicable model terms separately; the weights are not redistributed here. Dependencies retain their respective licenses.
 
-Calibration profiles contain numeric measurements and estimates derived from W55 reference images. The original photographs are not included. Calibration methodology and limitations are documented in CALIBRATION_NOTES.md and RESEARCH_NOTES.md. Reference-source provenance and any applicable rights should be reviewed before public distribution. Imaging Resource's Sony DSC-W55 review is one reference source: https://www.imaging-resource.com/cameras/sony-dsc-w55-review/ .
+Calibration profiles contain numeric measurements and estimates derived from W55 reference images. The original photographs are not included. Calibration methodology and limitations are documented in CALIBRATION_NOTES.md and RESEARCH_NOTES.md in the GitHub repository. Reference-source provenance and any applicable rights should be reviewed before public distribution. Imaging Resource's Sony DSC-W55 review is one reference source: https://www.imaging-resource.com/cameras/sony-dsc-w55-review/ .
 
 
 ## Demonstration photograph
 
-`assets/showcase.jpg` incorporates a photograph by Bob Brewer ([original on Unsplash](https://unsplash.com/photos/brown-monkey-sitting-on-gray-concrete-floor-during-daytime-daC7ji1EMHM)), available under the [Unsplash License](https://unsplash.com/license). The comparison includes a W55 Studio processed version and matching detail crops; the photograph remains subject to its own license, separate from the software.
+The repository demonstration image `assets/showcase.jpg` incorporates a photograph by Bob Brewer ([original on Unsplash](https://unsplash.com/photos/brown-monkey-sitting-on-gray-concrete-floor-during-daytime-daC7ji1EMHM)), available under the [Unsplash License](https://unsplash.com/license). The comparison includes a W55 Studio processed version and matching detail crops; the photograph remains subject to its own license, separate from the software.

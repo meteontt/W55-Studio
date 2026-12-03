@@ -4,14 +4,16 @@
 """Install optional photo readers without making core conversion depend on them."""
 import importlib, subprocess, sys
 from pathlib import Path
-marker=Path(__file__).parent/'.venv'/'photo_formats_v1.ok'
+marker=Path(__file__).parent/'.venv'/'photo_formats_v2.ok'
 repair='--repair' in sys.argv
 if marker.exists() and not repair: sys.exit(0)
 failed=[]
-for package,module in [('Pillow>=11.3,<13','PIL'),('pillow-heif','pillow_heif'),('pillow-jxl-plugin','pillow_jxl'),('rawpy','rawpy')]:
+for package,module in [('Pillow>=11.3,<13','PIL'),('pillow-heif','pillow_heif'),('pillow-jxl-plugin','pillow_jxl'),('rawpy','rawpy'),('tifffile','tifffile'),('imagecodecs>=2026.1.14','imagecodecs')]:
     try:
         m=importlib.import_module(module)
         if module=='PIL' and tuple(map(int,m.__version__.split('.')[:2]))<(11,3): raise ImportError('AVIF requires newer Pillow')
+        if module=='imagecodecs':
+            if tuple(map(int,m.__version__.split('.')[:3]))<(2026,1,14) or not callable(getattr(m,'cms_transform',None)): raise ImportError('High-precision ICC backend required')
         continue
     except Exception: pass
     print('Installing optional photo format:',package,flush=True)

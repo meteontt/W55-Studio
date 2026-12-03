@@ -1,4 +1,4 @@
-# W55 Studio 1.0
+# W55 Studio 1.1
 
 A photo processor that approximates the distinctive CCD rendering and in-camera JPEG processing of the Sony Cyber-shot DSC-W55 and DSC-W35.
 
@@ -17,7 +17,7 @@ Original photograph by [Bob Brewer on Unsplash](https://unsplash.com/photos/brow
 - Optional local CLIP scene detection, with a built-in fallback.
 - Input crop with mouse-wheel zoom and drag positioning; locked output aspect ratio.
 - Adaptive Lanczos-3 photographic resampling and optional export upscaling (off at startup).
-- Synchronized before/after comparison, side-by-side previews and batch export.
+- Synchronized before/after comparison, pure Lanczos-3 viewport previews and batch export.
 - CPU-only processing. No cloud photo uploads or generative image reconstruction.
 
 ## Installation (Windows)
@@ -77,6 +77,12 @@ See [the full user guide](README.txt) for output settings, processing order and 
 
 The automatic settings are intended to work well for most photographs, but not every image will produce a convincing camera-like result with the defaults. Source lighting, prior editing, sharpening, noise and image quality can all affect the result. If a photo does not look right, adjust the settings manually: check the selected Scene and ISO first, then fine-tune exposure, Input de-sharpen, noise reduction, color and other controls using the before/after preview. Automatic detection is a starting point, not a guarantee of accuracy.
 
+## Input color and precision
+
+Supported SDR inputs are normalized to sRGB before cropping, analysis or simulation. Ordinary 8-bit photographs retain the original 1.0 Pillow ICC conversion (explicit Perceptual intent), so standard JPEG rendering is not changed by a new fractional ICC path. Supported higher-depth PNG, TIFF, RAW and selected SDR AVIF/HEIF inputs retain native samples through float32 processing. Output remains 8-bit. Invalid profiles are rejected rather than silently interpreted as sRGB. Optional native decoders and the high-precision ICC backend are installed by the launcher; use `--repair` if needed. Perceptual intent does not guarantee gamut compression, and this is not universal HDR color management. See [CHANGELOG.md](CHANGELOG.md) for technical details.
+
+Display-only previews use pure Lanczos-3 without the extra Gaussian prefilter. The original sensor and output resampling are unchanged. The original 1.0 camera model, LUTs, grain and processing order are preserved. See [CHANGELOG.md](CHANGELOG.md).
+
 ## Processing approach
 
 The selected input crop (if used) is applied before source analysis and de-sharpening. The input is then resized to the proportional sensor grid (approximately 7.08 megapixels), processed using the camera simulation, and resized to the requested export dimensions. Fine and Standard JPEG modes use reference-guided quantization. The original photograph is not overwritten by this pipeline.
@@ -91,6 +97,7 @@ This is a photographic approximation rather than a reconstruction of Sony's prop
 - [Calibration methods and development results](CALIBRATION_NOTES.md)
 - [Research notes](RESEARCH_NOTES.md)
 - [Third-party acknowledgements](THIRD_PARTY_NOTICES.md)
+- [Change log](CHANGELOG.md)
 
 Dependencies and optional model weights are installed separately. No calibration reference photographs, model weights, user preferences or local environments are bundled. The attributed demonstration image above is included separately.
 

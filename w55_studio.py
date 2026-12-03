@@ -2,7 +2,7 @@
 # Copyright (C) 2026 W55 Studio contributors
 # SPDX-License-Identifier: GPL-3.0-only
 # This program is distributed WITHOUT ANY WARRANTY; see LICENSE for details.
-"""W55 Studio 1.0 — scene-adaptive, non-generative photographic emulation."""
+"""W55 Studio 1.1 — scene-adaptive, non-generative photographic emulation."""
 import argparse, json, os, sys, threading, queue, warnings, io, tempfile, math
 from pathlib import Path
 from functools import lru_cache
@@ -10,9 +10,10 @@ import numpy as np
 import cv2
 from PIL import Image, ImageTk, JpegImagePlugin
 from w55_core import load_rgb, SRGB, ISO_VALUES, PHOTO_EXTENSIONS
+from w55_precision import FLOAT_KEY, encoded_rgb
 
 ROOT=Path(__file__).resolve().parent
-VERSION='1.0'
+VERSION='1.1'
 APP_NAME=f'W55 Studio {VERSION}'
 OUTPUT_SUFFIX=f'_W55 Studio {VERSION}'
 DEFAULT_CONTRAST=0.
@@ -124,6 +125,8 @@ def cropped_input(im, mode, framing='crop', position=.5, crop_view=None):
     box=input_crop_box(full.size,mode,framing,position,crop_view)
     if box==(0,0,*full.size): return im,box
     cropped=full.crop(box)
+    if FLOAT_KEY in full.info:
+        l,t,r,b=box; cropped.info[FLOAT_KEY]=full.info[FLOAT_KEY][t:b,l:r]
     for key in ('w55_fullres_image','w55_source_analysis','w55_source_tone'):
         cropped.info.pop(key,None)
     cropped.info['w55_original_size']=cropped.size
@@ -312,9 +315,15 @@ def _corroborate_sharpening(y, amount):
     return max(amount,estimate)
 
 
+def source_luma(im):
+    if FLOAT_KEY in im.info:
+        return encoded_rgb(im) @ np.array([.299,.587,.114],np.float32)
+    return np.asarray(im.convert('L'),dtype=np.float32)/255.
+
+
 def analyze_sharpening(im):
     """Measure paired edge overshoot/undershoot on the original pixel grid."""
-    y=np.asarray(im.convert('L'),dtype=np.float32)/255.
+    y=source_luma(im)
     candidates=0; scores=[]
     for a in (y,y.T):
         check_cancelled()
@@ -387,7 +396,7 @@ def analyze_source_tone(im):
     """Conservative detector for bright/HDR-like phone processing.
     Separate from W55-style EV: this targets lifted shadows and compressed,
     over-clean tonal rendering in the source photo."""
-    y=np.asarray(im.convert('L'),dtype=np.float32)/255.
+    y=source_luma(im)
     q02,q05,q25,q50,q75,q95,q98=np.quantile(y,[.02,.05,.25,.50,.75,.95,.98])
     # Mid-scale local contrast. Tone-mapped/HDR phone images often have both
     # lifted shadows and unusually persistent local contrast.
@@ -424,7 +433,7 @@ def resize_photo(im, target, box=None):
     tw,th=target
     l,t,r,b=box if box is not None else (0.,0.,float(w),float(h))
     if (tw,th)==(w,h) and (l,t,r,b)==(0.,0.,float(w),float(h)):
-        return im.copy()
+        result=im.copy(); result.info.pop(FLOAT_KEY,None); return result
     eps=1e-7
     down_x=tw<r-l-eps; down_y=th<b-t-eps
     kx=reduction_kernel((r-l)/tw) if down_x else np.ones((1,1),np.float32)
@@ -433,15 +442,27 @@ def resize_photo(im, target, box=None):
         # Photographic float planes retain their precision. RGB previews are
         # already byte images; OpenCV returns the same dtype and channel order.
         im=Image.fromarray(cv2.sepFilter2D(np.asarray(im),-1,kx,ky,borderType=cv2.BORDER_REFLECT_101))
-    return im.resize((tw,th),Image.Resampling.LANCZOS,box=(l,t,r,b))
+    result=im.resize((tw,th),Image.Resampling.LANCZOS,box=(l,t,r,b))
+    result.info.pop(FLOAT_KEY,None) # display/analysis proxy, not the retained source
+    return result
+
+
+def resize_preview(im,target,box=None):
+    """Display-only pure Lanczos-3, including fractional viewport geometry.
+    Pillow already widens its kernel for reduction. No extra Gaussian pass,
+    no full-size filtered copy. Never transfer the retained float source to a tile.
+    """
+    result=im.resize(target,Image.Resampling.LANCZOS,box=box)
+    result.info.pop(FLOAT_KEY,None)
+    return result
 
 
 def photo_thumbnail(im, bounds):
-    """Fit inside a display box without enlarging, with the same photo filter."""
+    """Fit inside a display box without enlarging, using pure Lanczos-3."""
     w,h=im.size
     factor=min(1.,bounds[0]/w,bounds[1]/h)
     target=(max(1,round(w*factor)),max(1,round(h*factor)))
-    return resize_photo(im,target)
+    return resize_preview(im,target)
 
 
 def import_sensor(im, scan=True):
@@ -477,7 +498,7 @@ def prepare_source_softened_sensor(im, amount):
     """
     fullres=im.info.get('w55_fullres_image',im)
     target=sensor_dimensions(fullres.size)
-    rgb=srgb_to_linear(np.asarray(fullres,dtype=np.float32)/255.)
+    rgb=srgb_to_linear(encoded_rgb(fullres))
     if amount>0:
         rgb=source_soften_pass(rgb,amount,pixel_scale=1.0)
     return resample_float(rgb,target,(0.,0.,float(fullres.width),float(fullres.height)))
@@ -519,7 +540,13 @@ def resample_float(rgb,target,box):
 
 
 def statistics(im):
-    small=im.copy(); small.thumbnail((384,384)); x=np.asarray(small,dtype=np.float32)/255
+    full=im.info.get('w55_fullres_image',im)
+    if FLOAT_KEY in full.info:
+        w,h=im.size; factor=min(1.,384/w,384/h)
+        target=(max(1,round(w*factor)),max(1,round(h*factor)))
+        x=resample_float(encoded_rgb(full),target,(0.,0.,float(full.width),float(full.height)))
+    else:
+        small=im.copy(); small.thumbnail((384,384)); x=np.asarray(small,dtype=np.float32)/255
     hsv=cv2.cvtColor(x,cv2.COLOR_RGB2HSV); y=x@np.array([.2126,.7152,.0722],np.float32)
     q=np.quantile(y,[.05,.25,.5,.75,.95]); top=hsv[:max(1,len(x)//3)]
     sky=float(np.mean((top[:,:,0]>175)&(top[:,:,0]<250)&(top[:,:,1]>.10)&(top[:,:,2]>.45)))
@@ -1432,7 +1459,15 @@ def process(im,scene='Auto',iso='Auto',strength=1.,texture=1.,nr=1.,optics=2.,fr
                 return apply_lut(rgb,lut,gpu)
             return rgb,'CPU (color bypass)'
         rgb,backend=checkpoint('color',(choice,strength,gpu),color_stage)
-        rgb=checkpoint('skin',(skin_tone,),lambda:skin_tone_pass(rgb,skin_tone*min(1.,strength),source=np.asarray(analysis_im),flash=(choice=='Flash-like')) if strength>0 else rgb)
+        def skin_stage():
+            if strength<=0 or skin_tone<=0: return rgb
+            full=analysis_im.info.get('w55_fullres_image',analysis_im)
+            if FLOAT_KEY in full.info:
+                # No rounded analysis proxy in the actual color guard.
+                reference=resample_float(encoded_rgb(full),analysis_im.size,(0.,0.,float(full.width),float(full.height)))
+            else: reference=np.asarray(analysis_im)
+            return skin_tone_pass(rgb,skin_tone*min(1.,strength),source=reference,flash=(choice=='Flash-like'))
+        rgb=checkpoint('skin',(skin_tone,),skin_stage)
         check_cancelled()
         rgb=contrast_pass(rgb,round(BASE_CONTRAST+contrast,10))
         check_cancelled()
@@ -1998,7 +2033,7 @@ def gui():
                 c.itemconfigure(item,state='hidden',image=''); photos[j]=None
                 continue
             bounds=(max(0,(x0-ox)/scale),max(0,(y0-oy)/scale_y),min(w,(x1-ox)/scale),min(h,(y1-oy)/scale_y))
-            tile=resize_photo(im,(x1-x0,y1-y0),bounds)
+            tile=resize_preview(im,(x1-x0,y1-y0),bounds)
             photo=ImageTk.PhotoImage(tile)
             c.coords(item,x0,y0); c.itemconfigure(item,image=photo,state='normal'); photos[j]=photo
             c.configure(cursor='fleur' if zoom>1.001 else '')
